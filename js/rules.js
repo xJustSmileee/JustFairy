@@ -15,11 +15,12 @@ function freshState() {
     items:it.map(([k,x,y], i) => mk(k, x, y, i+1)), fl:{}, legend:{}, myth:{},
     stand:{ok:false,f:[],next:0,served:0,rew:0}, market:{ok:false,slots:[null,null,null],day:0,offers:[]}, coach:{day:0,slots:[],gone:false},
     daily:{day:0,n:{},done:[],list:[]}, aurora:{ms:0,visit:null}, wings:{met:false,found:0,given:false},
-    stats:{harvest:0,kinds:{},earned:0,crafted:0,collected:0,orders:0}, goals:[], tot:{}, net:{got:[],ack:[],base:{},pend:[],cc:0,beds:[{k:null,at:0}],cap:0,fast:0}, collect:0, tut:0, seen:{}, mute:false, night:true, last:now() };
+    stats:{harvest:0,kinds:{},earned:0,crafted:0,collected:0,orders:0}, goals:[], tot:{}, net:{got:[],ack:[],base:{},pend:[],cc:0,beds:[{k:null,at:0}],cap:0,fast:0}, collect:0, tut:0, tool:{saege:1}, board:{o:[],cart:null}, fish:{}, lureAt:0, wheel:{day:0,n:0}, chest:null, chestAt:0, pip:{end:0,next:0,used:0}, erf:{}, seen:{}, mute:false, night:true, last:now() };
 }
 function mk(k, x, y, id) {
   const o = {id, k, x, y};
   if (ITEMS[k].pen) o.pen = [0]; if (ITEMS[k].shop) o.shop = {n:k === 'gartenhaus' ? 1 : 2, q:[]};
+  if (ITEMS[k].tree) o.tree = {n:FRUIT_ROUNDS, end:now()+FRUITS[k].t*1000};
   return o;
 }
 function loadState() {
@@ -31,10 +32,10 @@ const fail = m => { emit('no', {m}); return false; };
 
 /* Waren */
 const isFeed = k => PLANTS[k] && PLANTS[k].kind === 'feed';
-const nameOf = k => PLANTS[k]?.n || GOODS[k]?.n || MATERIALS[k]?.n || ITEMS[k]?.n || k;
-const artOf = k => PLANTS[k] ? 'p_'+k : GOODS[k] || MATERIALS[k] ? 'g_'+k : k;
+const nameOf = k => PLANTS[k]?.n || GOODS[k]?.n || MATERIALS[k]?.n || TOOLS[k]?.n || ITEMS[k]?.n || k;
+const artOf = k => PLANTS[k] ? 'p_'+k : GOODS[k] || MATERIALS[k] || TOOLS[k] ? 'g_'+k : k;
 const priceOf = k => PLANTS[k] ? PLANTS[k].p : GOODS[k] ? GOODS[k].p : MATERIALS[k] ? 400 : 0;
-const pocket = k => isFeed(k) ? S.feed : MATERIALS[k] ? S.mats : S.inv;
+const pocket = k => isFeed(k) ? S.feed : MATERIALS[k] ? S.mats : TOOLS[k] ? S.tool : S.inv;
 const have = k => pocket(k)[k] || 0;
 const add = (k, n) => { const p = pocket(k); p[k] = (p[k]||0)+n; if (p[k] <= 0) delete p[k]; };
 const used = () => Object.values(S.inv).reduce((a, b) => a+b, 0), cap = () => 60+30*S.store;
@@ -107,6 +108,8 @@ const canUp = id => { const f = flv(id); return PLANTS[id].kind !== 'feed' && un
 function buyable(k) {
   const d = ITEMS[k]; if (d.lv && S.lv < d.lv) return `Ab Stufe ${d.lv}`;
   if (d.shop && (all(k).length || S.box[k])) return 'Hast du schon';
+  if (d.one && (all(k).length || S.box[k])) return 'Hast du schon';
+  if (d.tree) { const m = 2+Math.floor(S.lv/10); if (all(k).length >= m) return `Höchstens ${m}`; }
   if (d.pen) { const n = all(k).length+(S.box[k]||0), lv = d.lv+n*10; if (n >= 3) return 'Höchstens 3'; if (S.lv < lv) return `Ab Stufe ${lv}`; }
   if (d.cat === 'beete' && bedCount() >= bedLimit(S.lv)) return `Mehr ab Stufe ${S.lv+1}`;
   return '';
@@ -121,7 +124,7 @@ function place(k, x, y, fromBox, flip) {
 }
 function store(o) {
   const d = ITEMS[o.k]; if (d.fix) return fail('Dieses Gebäude kannst du nur verschieben.');
-  if (d.pen || d.shop) return fail(`${d.n} kannst du nur verschieben.`); if (o.bed) return fail('Ernte das Beet zuerst.');
+  if (d.pen || d.shop || d.tree || d.pet) return fail(`${d.n} kannst du nur verschieben.`); if (o.bed) return fail('Ernte das Beet zuerst.');
   S.items.splice(S.items.indexOf(o), 1); S.box[o.k] = (S.box[o.k]||0)+1; return true;
 }
 const landPrice = () => 800*(S.land.length-15)+Math.round(Math.pow(S.land.length-16, 2)*120);
@@ -131,13 +134,13 @@ function buyLand(px, py) { if (!landFree(px, py)) return false; if (S.lv < landL
 
 /* Blumenstand */
 function newWish() {
-  const fl = openFlowers(), goods = [...new Set([...S.items.filter(o => o.pen).map(o => PENS[o.k].out), ...Object.keys(RECIPES).filter(r => S.lv >= RECIPES[r].lv && all(RECIPES[r].w).length)])];
+  const fl = openFlowers(), goods = Object.keys(GOODS).filter(k => GOODS[k].p <= 900 && canMake(k));
   let k; if (goods.length && Math.random() < .22) k = pick(goods);
   else { const own = fl.filter(f => have(f)), pool = own.length && Math.random() < .5 ? own : fl.slice(-7); k = pick(pool); }
   const n = GOODS[k] ? rnd(1, GOODS[k].p > 300 ? 1 : 2) : rnd(1, S.lv < 3 ? 2 : S.lv < 8 ? 4 : 6);
   const lk = [0, 1, 2].filter(l => !S.stand.f.some(w => w.look%3 === l)); return {k, n, look:pick(lk.length ? lk : [0, 1, 2]), id:now()+Math.random()};
 }
-const wishPay = w => { const g = GOODS[w.k]; return {coins:Math.ceil(priceOf(w.k)*w.n*(g ? 1.8 : 1.6)*(1+(g ? 0 : bonusOf(flv(w.k).l).coins)))+2, xp:Math.max(1, Math.round((g ? priceOf(w.k)/14 : PLANTS[w.k].xp*.6)*w.n))+1}; };
+const wishPay = w => { const g = GOODS[w.k]; return {coins:Math.ceil(priceOf(w.k)*w.n*(g ? 1.8*starCoins(w.k) : 1.6)*(1+(g ? 0 : bonusOf(flv(w.k).l).coins)))+2, xp:Math.max(1, Math.round((g ? priceOf(w.k)/14 : PLANTS[w.k].xp*.6)*w.n))+1}; };
 const canServe = () => S.stand.ok && S.stand.f.some(w => have(w.k) >= w.n);
 function serve(i) {
   const w = S.stand.f[i]; if (!w) return false; if (have(w.k) < w.n) return fail(`Dir fehlt noch ${w.n-have(w.k)}× ${nameOf(w.k)}.`);
@@ -162,7 +165,7 @@ function repair(k) {
 
 /* Marktplatz: Händlerfeen kaufen und verkaufen */
 function rollMarket() {
-  if (S.market.day === dayNo()) return; S.market.day = dayNo(); const f = openFlowers(), g = Object.keys(GOODS).filter(k => RECIPES[k] ? S.lv >= RECIPES[k].lv : Object.values(PENS).some(p => (p.out === k || p.bonus === k) && S.lv >= p.lv));
+  if (S.market.day === dayNo()) return; S.market.day = dayNo(); const f = openFlowers(), g = Object.keys(GOODS).filter(k => RECIPES[k] ? S.lv >= RECIPES[k].lv : Object.values(PENS).some(p => (p.out === k || p.bonus === k) && S.lv >= p.lv) || S.lv >= GOODS[k].lv).sort(() => Math.random()-.5);
   const pool = [...f.slice(-8), ...g.slice(-6)], out = []; while (out.length < 6 && pool.length) { const k = pool.splice(rnd(0, pool.length-1), 1)[0]; out.push({k, n:PLANTS[k] ? rnd(3, 8) : rnd(1, 3)}); }
   Object.keys(MATERIALS).forEach(k => out.push({k, n:2})); S.market.offers = out.map(o => ({...o, c:Math.ceil(priceOf(o.k)*1.5*(MATERIALS[o.k] ? 1+S.lv/15 : 1))}));
 }
@@ -189,12 +192,12 @@ const shopReady = o => o.shop && o.shop.q.some(j => j.end <= now());
 function craft(o, r) {
   const R = RECIPES[r], q = o.shop.q; if (S.lv < R.lv) return fail(`Ab Stufe ${R.lv}.`); if (q.length >= o.shop.n) return fail('Alle Plätze sind belegt.');
   if (!needOk(R.in)) return fail('Dir fehlen noch Zutaten.'); for (const k in R.in) add(k, -R.in[k]);
-  const st = Math.max(now(), ...q.map(j => j.end)); q.push({r, at:st, end:st+R.t*1000}); emit('craft', {o}); return true;
+  const st = Math.max(now(), ...q.map(j => j.end)); q.push({r, at:st, end:st+R.t*1000*(stars(o) >= 3 ? .85 : 1)}); emit('craft', {o}); return true;
 }
 function collectShop(o) {
   let n = 0, last; while (o.shop.q[0] && o.shop.q[0].end <= now()) { const j = o.shop.q[0];
     if (j.b) { o.shop.q.shift(); breedDone(j, o); n++; continue; }
-    if (!roomFor(1)) { fail(FULL); break; } o.shop.q.shift(); add(j.r, 1); n++; last = j.r; S.stats.crafted++; count('craft'); xp(RECIPES[j.r].xp, o); }
+    if (!roomFor(1)) { fail(FULL); break; } o.shop.q.shift(); add(j.r, 1); n++; last = j.r; S.stats.crafted++; count('craft'); xp(Math.round(RECIPES[j.r].xp*(stars(o) >= 2 ? 1.1 : 1)), o); starWork(o, j.r); }
   if (last) emit('collect', {o, k:last, n}); return n;
 }
 function speedShop(o) { const j = o.shop.q.find(j => j.end > now()); if (!j) return false; if (!payDust(speedCost(j.end))) return false; const d = j.end-now(); o.shop.q.forEach(x => { if (x.end > now()) { x.at -= d; x.end -= d; } }); emit('magic', {o}); return true; }
@@ -248,7 +251,7 @@ let tickAt = 0;
 function ruleTick() {
   const t = now();
   if (S.stand.ok && S.tut >= TUT_DONE) { if (!S.stand.next && S.stand.f.length < 3) S.stand.next = t+12000; let guard = 0; while (S.stand.next && S.stand.f.length < 3 && t >= S.stand.next && guard++ < 3) { S.stand.f.push(newWish()); S.stand.next = S.stand.f.length < 3 ? t+rnd(12, 25)*1000 : 0; } }
-  rollMarket(); rollCoach(); rollDaily();
+  rollMarket(); rollCoach(); rollDaily(); farmTick();
   if (tickAt && t-tickAt < 5000) S.aurora.ms += t-tickAt; tickAt = t;
   if (S.lv >= 5 && S.aurora.ms > 6e5) { S.aurora.ms = 0; if (!S.aurora.visit && Math.random() < .15) { S.aurora.visit = {left:3, end:t+10*6e4}; emit('aurora'); } }
   if (S.aurora.visit && S.aurora.visit.end < t) S.aurora.visit = null;

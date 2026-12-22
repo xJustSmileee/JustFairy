@@ -18,7 +18,7 @@ function tapWorld(h) {
 function openItem(o) {
   squash(o); if (o.k === 'stand') return openWin(S.stand.ok ? 'stand' : 'repair', o); if (o.k === 'markt') return openWin(S.market.ok ? 'markt' : 'repair', o); if (o.k === 'haus') return openWin(S.aurora.visit ? 'aurora' : 'haus'); if (o.k === 'lager') return openWin('bag'); if (o.k === 'kutsche') return S.lv >= 12 ? openWin('kutsche') : toast('Die Kutsche kommt ab Stufe 12.');
   if (o.pen) { if (penReady(o)) { collectPen(o); if (penHungry(o) && have(PENS[o.k].feed)) feedPen(o); return save(); } if (penHungry(o) && have(PENS[o.k].feed)) { feedPen(o); return save(); } return openWin('pen', o); }
-  if (o.shop) { if (shopReady(o)) { collectShop(o); return save(); } return openWin(o.k === 'gartenhaus' ? 'breed' : 'work', o); } snd('tap');
+  if (o.shop) { if (shopReady(o)) { collectShop(o); return save(); } return openWin(o.k === 'gartenhaus' ? 'breed' : 'work', o); } if (farmTap(o)) return; snd('tap');
 }
 const swipeBed = (o, reap) => { if (tutOn()) { const s = TUT[S.tut]; if (!(s.swipe && bloomed(o)) && !(brush && !o.bed && s.at)) return; } if (reap) harvest(o); else if (!o.bed && brush) plant(o, brush); };
 /* ---------- Bauen ---------- */

@@ -57,17 +57,17 @@ const SIZE = {baum_kirsche:[250,0],baum_glyzinie:[250,0],baum_gruen:[215,0],baum
 const PET = {bienenstock:[34,60],huehnerstall:[58,0],schafweide:[74,0],gluehwiese:[34,56],raupenlaube:[56,0],hasenbau:[58,0],einhornweide:[104,0]};
 const PETSPOT = [[.28,.86],[.6,.93],[.9,.62],[.86,.3],[.45,.68],[.72,.72]];
 function artName(o) {
-  if (o.k === 'haus') return 'haus_'+homeStage(); if (o.k === 'stand') return S.stand.ok ? 'stand' : 'stand_kaputt'; if (o.k === 'markt') return S.market.ok ? 'markt' : 'markt_kaputt'; return o.k;
+  if (o.k === 'haus') return 'haus_'+homeStage(); if (o.k === 'stand') return S.stand.ok ? 'stand' : 'stand_kaputt'; if (o.k === 'markt') return S.market.ok ? 'markt' : 'markt_kaputt'; if (o.tree && o.tree.n <= 0) return o.k === 'beerenbusch' ? 'busch_tot' : 'baum_tot'; return o.k;
 }
 const hiddenItem = o => o.k === 'kutsche' && !coachHere();
-function itemBox(o) { const n = ITEMS[o.k].fp, i = art(artName(o)), s = SIZE[o.k], [bx, by] = iso(o.x+n, o.y+n), w = s ? s[0] : n*TW*(n > 1 ? 1.0 : 1); return {i, x:bx, y:by-(s ? s[1] : 0), w, h:i ? w*i.naturalHeight/i.naturalWidth : 60}; }
+function itemBox(o) { const n = ITEMS[o.k].fp, i = art(artName(o)), s = SIZE[o.k], m = ITEMS[o.k].pet ? petSpot(o, performance.now()) : [0, 0], [bx, by] = iso(o.x+n+m[0], o.y+n+m[1]), w = s ? s[0] : n*TW*(n > 1 ? 1.0 : 1); return {i, x:bx, y:by-(s ? s[1] : 0), w, h:i ? w*i.naturalHeight/i.naturalWidth : 60}; }
 function drawItem(o, t) {
   const n = ITEMS[o.k].fp;
   if (hiddenItem(o)) { const p = art('weg_stein'); if (p) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const [x, y] = iso(o.x+i+1, o.y+j+1); sprite(p, x, y, 128); } return; }
   const b = itemBox(o); if (!b.i) return; let sy = 1, sc = 1; const p = pop[o.id]; if (p) { const d = (t-p)/420; if (d < 1) { sy = 1+Math.sin(d*Math.PI*3)*.09*(1-d); sc = 1+Math.sin(d*Math.PI*2)*.03*(1-d); } else delete pop[o.id]; }
   if (SIZE[o.k] && !ITEMS[o.k].flat && n < 3) shadow(b.x, b.y-(n > 1 ? 26 : 12), b.w*.6, .16);
-  if (o.k.startsWith('baum') || o.k.startsWith('busch')) { cx.save(); cx.translate(b.x, b.y); cx.transform(1, 0, Math.sin(t/1600+o.x)*.012, 1, 0, 0); sprite(b.i, 0, 0, b.w, sc, o.flip, sy); cx.restore(); } else sprite(b.i, b.x, b.y, b.w, sc, o.flip, sy);
-  if (o.bed) drawPlant(o, t); if (o.pen) drawPets(o, t);
+  if (o.k.startsWith('baum') || o.k.startsWith('busch') || o.tree) { cx.save(); cx.translate(b.x, b.y); cx.transform(1, 0, Math.sin(t/1600+o.x)*.012, 1, 0, 0); sprite(b.i, 0, 0, b.w, sc, o.flip, sy); cx.restore(); } else if (ITEMS[o.k].pet) sprite(b.i, b.x, b.y-Math.abs(Math.sin(t/260+o.id))*5, b.w, sc, petSpot(o, t)[2] < 0, sy); else sprite(b.i, b.x, b.y, b.w, sc, o.flip, sy);
+  if (o.tree) drawFruit(o, b); if (o.bed) drawPlant(o, t); if (o.pen) drawPets(o, t);
 }
 function drawPlant(o, t) {
   const [x, y] = center(o), s = stageOf(o), kind = PLANTS[o.bed.p].kind; const a = art(s === 3 ? 'p_'+o.bed.p : 'keim_'+s); if (!a) return;
@@ -89,7 +89,7 @@ function signOf(o) {
   if (o.k === 'stand') return !S.stand.ok ? 'i_zauberstab' : canServe() ? 'g_muenze' : null; if (o.k === 'markt') return !S.market.ok ? (S.lv >= 5 ? 'i_zauberstab' : null) : S.market.slots.some(m => m && m.end <= t) ? 'g_muenze' : null;
   if (o.pen) return penReady(o) ? 'g_'+PENS[o.k].out : penHungry(o) ? 'p_'+PENS[o.k].feed : null;
   if (o.shop) { const j = o.shop.q.find(j => j.end <= t); return j ? (j.b ? 'i_geschenk' : 'g_'+j.r) : null; }
-  if (o.k === 'haus') return S.aurora.visit ? 'i_krone' : goalsOpen() ? 'i_geschenk' : null; if (o.k === 'lager') return used() >= cap() ? 'i_lager' : null; if (o.k === 'kutsche') return coachHere() && S.coach.slots.some(s => !s.ok && have(s.k) >= s.n) ? 'i_haken' : null;
+  if (o.k === 'haus') return S.aurora.visit ? 'i_krone' : goalsOpen() ? 'i_geschenk' : null; if (o.k === 'lager') return used() >= cap() ? 'i_lager' : null; if (o.k === 'kutsche') return coachHere() && S.coach.slots.some(s => !s.ok && have(s.k) >= s.n) ? 'i_haken' : null; return farmSign(o);
 }
 function drawSign(o, t) {
   if (home) return; const s = signOf(o); if (!s) return; const b = itemBox(o), i = art(s), bl = art('ui_blase'); if (!i) return; const y = b.y-Math.min(b.h, 330)-2+Math.sin(t/300+o.id)*5, w = 76;
@@ -101,10 +101,11 @@ function people() {
   const r = [], st = all('stand')[0], h = all('haus')[0];
   if (S.stand.ok) S.stand.f.forEach((w, i) => r.push({n:LOOKS[w.look%3], x:st.x+.75+i*.85, y:st.y+2.5, w:76, wish:w, i}));
   if (S.aurora.visit) r.push({n:'f_aurora', x:h.x+3.5, y:h.y+2.2, w:112, tap:'aurora'});
-  if (S.wings.met) r.push({n:S.wings.given ? 'f_lumi_fluegel' : 'f_lumi', x:h.x-.6, y:h.y+3.3, w:72, tap:'lumi'}); return r;
+  if (S.wings.met) r.push({n:S.wings.given ? 'f_lumi_fluegel' : 'f_lumi', x:h.x-.6, y:h.y+3.3, w:72, tap:'lumi'});
+  if (S.lv >= PIP_LV) r.push({n:'f_pip', x:h.x+1.3, y:h.y+3.7, w:70, tap:'pip'}); if (S.chest) r.push({n:'truhe', x:S.chest.x+.5, y:S.chest.y+.7, w:78, tap:'chest'}); return r;
 }
 function drawPerson(p, t) {
-  const a = art(p.n); if (!a) return; const [x, y] = iso(p.x, p.y), fly = p.n === 'f_lumi' ? 0 : 7+Math.sin(t/480+p.x*3)*4; shadow(x, y, p.w*.55, .22); const h = sprite(a, x, y-fly, p.w, 1, p.tap === 'aurora');
+  const a = art(p.n); if (!a) return; const [x, y] = iso(p.x, p.y), fly = p.n === 'f_lumi' || p.n === 'truhe' ? 0 : 7+Math.sin(t/480+p.x*3)*4; shadow(x, y, p.w*.55, .22); const h = sprite(a, x, y-fly, p.w, 1, p.tap === 'aurora');
   if (p.wish && mode === 'play') { const bl = art('ui_blase'), i = art(artOf(p.wish.k)), yy = y-fly-h+10; if (bl && i) { sprite(bl, x, yy+8, 66); const k = 36/Math.max(i.naturalWidth, i.naturalHeight); cx.drawImage(i, x-i.naturalWidth*k/2, yy-32-i.naturalHeight*k/2, i.naturalWidth*k, i.naturalHeight*k); label('×'+p.wish.n, x+20, yy-12, 17, have(p.wish.k) >= p.wish.n ? '#2f9a4a' : '#8a4b7d'); } }
 }
 function label(s, x, y, px, c='#fff', st='#fff') { cx.font = `900 ${px}px "Baloo", "Trebuchet MS", sans-serif`; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.lineWidth = px/3.2; cx.strokeStyle = c === '#fff' ? '#6b3a78' : st; cx.strokeText(s, x, y); cx.fillStyle = c; cx.fillText(s, x, y); }
@@ -141,7 +142,7 @@ function frame(t) {
   if (ghost) { const n = ITEMS[ghost.k].fp, ok = fits(ghost.k, ghost.x, ghost.y, ghost.id); diamond(ghost.x, ghost.y, n, ok ? 'rgba(110,235,130,.5)' : 'rgba(255,90,110,.5)', ok ? '#eaffea' : '#ffe0e4'); cx.globalAlpha = .9; const o = {...(ghost.o||{id:-1}), k:ghost.k, x:ghost.x, y:ghost.y, flip:ghost.flip}; const b = itemBox(o); if (b.i) sprite(b.i, b.x, b.y-6, b.w, 1, o.flip); cx.globalAlpha = 1; }
   if (night) { cx.save(); cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = `rgba(74,70,172,${.74*night})`; cx.fillRect(0, 0, W, H); cx.restore(); cx.globalCompositeOperation = 'screen';
     for (const [, o] of list) if (o.k && !hiddenItem(o)) { const n = ITEMS[o.k].fp, [x, y] = center(o); if (o.k === 'laterne') glow(x, y-70, 110, '255,190,90', .5*night); else if (o.k === 'kristall' || o.k === 'gluehwiese') glow(x, y-30, 120, '170,160,255', .3*night); else if (n > 2 && o.k !== 'teich' || o.k === 'stand') glow(x, y-50, n*42, '255,180,90', .26*night); } cx.globalCompositeOperation = 'source-over'; }
-  drawAmbient(t, night); for (const [, o] of list) if (o.k) drawSign(o, t); drawFx(t); if (window.onFrame) onFrame(t);
+  drawAmbient(t, night); for (const [, o] of list) if (o.k) drawSign(o, t); drawCourier(t); drawFx(t); if (window.onFrame) onFrame(t);
 }
 
 /* ---------- Treffer ---------- */

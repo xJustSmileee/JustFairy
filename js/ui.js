@@ -9,9 +9,10 @@ const coin = n => pic('g_muenze')+num(n), dustp = n => pic('g_staub')+num(n);
 let win = null, brush = null;
 
 /* Töne */
-let ac; function snd(t) {
-  if (S.mute) return; try { ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const T = {tap:[[520,0,.06]],plant:[[330,0,.08],[440,.05,.09]],harvest:[[660,0,.09],[880,.06,.12]],coins:[[990,0,.07],[1320,.06,.14]],level:[[523,0,.16],[659,.12,.16],[784,.24,.16],[1047,.36,.4]],magic:[[784,0,.1],[1175,.08,.1],[1568,.16,.3]],no:[[220,0,.12],[180,.09,.14]]}[t]||[[600,0,.07]];
-    for (const [f, d, l] of T) { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime+d; o.type = t === 'no' ? 'triangle' : 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.13, s+.012); g.gain.exponentialRampToValueAtTime(.001, s+l+.08); o.connect(g).connect(ac.destination); o.start(s); o.stop(s+l+.1); } } catch (e) {}
+let ac, out, sndAt = []; const SILENT = location.hash === '#stumm'; /* #stumm: Testen ohne Ton */
+function snd(t) {
+  if (S.mute || SILENT) return; const q = performance.now(); sndAt = sndAt.filter(x => q-x[1] < 400); if (sndAt.length >= 4 || sndAt.some(x => x[0] === t && q-x[1] < 70)) return; sndAt.push([t, q]); try { ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); if (!out) { const l = ac.createDynamicsCompressor(); l.threshold.value = -24; l.ratio.value = 20; l.attack.value = .002; out = ac.createGain(); out.gain.value = .7; out.connect(l).connect(ac.destination); } const T = {tap:[[520,0,.06]],plant:[[330,0,.08],[440,.05,.09]],harvest:[[660,0,.09],[880,.06,.12]],coins:[[990,0,.07],[1320,.06,.14]],level:[[523,0,.16],[659,.12,.16],[784,.24,.16],[1047,.36,.4]],magic:[[784,0,.1],[1175,.08,.1],[1568,.16,.3]],no:[[220,0,.12],[180,.09,.14]]}[t]||[[600,0,.07]];
+    for (const [f, d, l] of T) { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime+d; o.type = t === 'no' ? 'triangle' : 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.13, s+.012); g.gain.exponentialRampToValueAtTime(.001, s+l+.08); o.connect(g).connect(out); o.start(s); o.stop(s+l+.1); } } catch (e) {}
 }
 function toast(m) { const b = $('#toasts'); if ([...b.children].some(c => c.textContent === m)) return; const d = document.createElement('div'); d.textContent = m; b.append(d); while (b.children.length > 2) b.firstChild.remove(); setTimeout(() => d.remove(), 2600); }
 function flyTo(name, o, target, n=5) {
@@ -47,6 +48,7 @@ function goalNow() {
   if (S.tut < TUT.length-1) return null; const cheap = k => S.coins >= costOf(k) && !buyable(k);
   const g = HOME_GOALS.findIndex((x, i) => !S.goals.includes(i) && x[1](S) >= x[2]); if (g >= 0) return {i:'i_geschenk', t:'Belohnung abholen!', s:HOME_GOALS[g][0], done:1, act:['open', 'haus']};
   if (dailyReady()) return {i:'i_liste', t:'Aufgabe geschafft!', s:'Hol dir deinen Lohn', done:1, act:['daily']};
+  const fg = farmGoal(); if (fg) return fg;
   if (S.lv >= 5 && !S.market.ok) return {i:'i_zauberstab', t:'Repariere den Marktplatz', s:'Kostet nichts', act:['open', 'markt']};
   if (S.lv >= 3 && !all('presse').length && !S.box.presse) return {i:'presse', t:'Kaufe eine Blütenpresse', s:`${num(Math.min(S.coins, 250))} / 250 Münzen`, act:['shop', 'werkstatt'], done:cheap('presse')};
   if (S.lv >= 4 && !all('bienenstock').length) return {i:'bienenstock', t:'Kaufe einen Bienenstock', s:`${num(Math.min(S.coins, 400))} / 400 Münzen`, act:['shop', 'tiere'], done:cheap('bienenstock')};
@@ -59,7 +61,7 @@ function refresh() {
   if (!S) return; $('#lvl b').textContent = S.lv; const nd = need(); $('#lvl i').style.width = nd === Infinity ? '100%' : Math.min(100, S.xp/nd*100)+'%'; $('#lvl em').textContent = nd === Infinity ? 'Höchste Stufe' : num(S.xp)+' / '+num(nd);
   $('#coins b').textContent = num(S.coins); $('#dust b').textContent = num(S.dust);
   const g = goalNow(), h = g ? pic(g.i)+`<span>${g.t}<small>${g.s}</small></span>` : ''; if (h !== goalHtml) { $('#goal').innerHTML = goalHtml = h; } $('#goal').hidden = !g; $('#goal').classList.toggle('done', !!(g && g.done));
-  $('#nav [data-act=daily]').classList.toggle('dot', dailyReady() > 0); $('#nav [data-act=album]').classList.toggle('dot', !!collectOpen() || Object.keys(S.fl).some(canUp)); $('#nav [data-act=social]').classList.toggle('dot', !!net?.asks); $('#nav [data-act=bag]').classList.toggle('dot', used() >= cap());
+  $('#nav [data-act=daily]').classList.toggle('dot', dailyReady() > 0 || erfOpen() > 0 || S.lv >= 4 && spinFree()); $('#nav [data-act=album]').classList.toggle('dot', !!collectOpen() || Object.keys(S.fl).some(canUp)); $('#nav [data-act=social]').classList.toggle('dot', !!net?.asks); $('#nav [data-act=bag]').classList.toggle('dot', used() >= cap());
   $('#nav').style.visibility = S.tut < TUT_DONE ? 'hidden' : ''; $('#hud').classList.toggle('quiet', !$('#tray').hidden || !$('#place').hidden); if (win) renderWin();
 }
 

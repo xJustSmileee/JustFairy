@@ -93,6 +93,7 @@ const BREED = { n:5, t:6*60*MIN, pairs:[
   ['elysara','elfenschleier','feenkronenorchidee','Der Schleier der Elfen und die Krone der Feen.'],
   ['zeitbluete','abendrotanemone','morgentaulilie','Was den Abend rot färbt und was den Morgen benetzt, hält zusammen die Zeit an.']] };
 const MATERIALS = { feenkristall:{n:'Feenkristall'},mondfaden:{n:'Mondfaden'},sternensplitter:{n:'Sternensplitter'} };
+const TOOLS = {}; /* wird in farm.js gefüllt */
 
 /* ---------- Alles, was im Garten stehen kann. fp = Felder, w = Bildbreite in Weltpixeln (Feld = 128) ---------- */
 const ITEMS = {

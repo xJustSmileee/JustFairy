@@ -10,6 +10,8 @@ Spielen: https://xjustsmileee.github.io/JustFairy/
 - Garten frei gestalten und neues Land kaufen
 - Ziele, Tagesaufgaben, Album, Tag und Nacht
 - Freunde besuchen und bei ihnen Blumen pflücken, Feenzirkel gründen, wöchentlicher Wettbewerb, Handel zwischen Spielern
+- Auftragstafel mit Boten, Obstbäume, Angelsee, Kristallmine, Bäckerei, Saftbar und Schmiede
+- Glücksrad, Schatztruhen, Haustiere, Helfer Pip, Meistersterne und Erfolge
 - Die Fee Tilia zeigt am Anfang Schritt für Schritt, wie alles geht
 
 Alles wächst weiter, auch wenn das Spiel geschlossen ist. Der Spielstand liegt auf dem eigenen Handy. Wer online mitspielt, schickt Namen, Stufe und Gartenansicht an den Server, damit andere sie sehen können. Das Konto lässt sich in den Einstellungen löschen.
