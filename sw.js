@@ -1,7 +1,7 @@
 'use strict';
 // Speichert das Spiel auf dem Handy, damit es auch ohne Internet startet.
 // Bei jeder neuen Version die Nummer erhoehen.
-const CACHE = 'justfairy-2';
+const CACHE = 'justfairy-3';
 const FILES = [
  "./",
  "index.html",
@@ -10,6 +10,7 @@ const FILES = [
  "js/art.js",
  "js/data.js",
  "js/main.js",
+ "js/net.js",
  "js/rules.js",
  "js/tutorial.js",
  "js/ui.js",

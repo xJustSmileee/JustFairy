@@ -15,7 +15,7 @@ function freshState() {
     items:it.map(([k,x,y], i) => mk(k, x, y, i+1)), fl:{}, legend:{}, myth:{},
     stand:{ok:false,f:[],next:0,served:0,rew:0}, market:{ok:false,slots:[null,null,null],day:0,offers:[]}, coach:{day:0,slots:[],gone:false},
     daily:{day:0,n:{},done:[],list:[]}, aurora:{ms:0,visit:null}, wings:{met:false,found:0,given:false},
-    stats:{harvest:0,kinds:{},earned:0,crafted:0,collected:0,orders:0}, goals:[], collect:0, tut:0, seen:{}, mute:false, night:true, last:now() };
+    stats:{harvest:0,kinds:{},earned:0,crafted:0,collected:0,orders:0}, goals:[], tot:{}, net:{got:[],ack:[],base:{},pend:[],cc:0,beds:[{k:null,at:0}],cap:0,fast:0}, collect:0, tut:0, seen:{}, mute:false, night:true, last:now() };
 }
 function mk(k, x, y, id) {
   const o = {id, k, x, y};
@@ -26,7 +26,7 @@ function loadState() {
   S = null; try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && d.v === 2) S = Object.assign(freshState(), d); } catch (e) {}
   if (!S) S = freshState(); S.last = now();
 }
-let wiped = false; const save = () => { if (wiped) return; S.last = now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
+let wiped = false; const save = () => { if (wiped || home) return; S.last = now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
 const fail = m => { emit('no', {m}); return false; };
 
 /* Waren */
@@ -43,13 +43,13 @@ const needOk = o => Object.entries(o).every(([k, n]) => have(k) >= n);
 const FULL = 'Dein Feenlager ist voll. Verkaufe etwas oder baue es aus.';
 function pay(n) { if (S.coins < n) return fail(`Dir fehlen noch ${n-S.coins} Münzen.`); S.coins -= n; return true; }
 function payDust(n) { if (S.dust < n) return fail(`Dir fehlen noch ${n-S.dust} Feenstaub.`); S.dust -= n; return true; }
-function earn(n, at) { S.coins += n; S.stats.earned += n; emit('coins', {n, at}); }
+function earn(n, at) { S.coins += n; S.stats.earned += n; S.tot.earn = (S.tot.earn||0)+n; emit('coins', {n, at}); }
 const need = () => LEVEL_XP[S.lv-1] || Infinity;
 function xp(n, at) {
   S.xp += n; emit('xp', {n, at});
   while (S.lv < MAX_LEVEL && S.xp >= need()) { S.xp -= need(); S.lv++; const d = 3+Math.floor(S.lv/3)+(S.lv%10 === 0 ? 20 : 0), c = 20*S.lv; S.dust += d; S.coins += c; emit('level', {lv:S.lv, dust:d, coins:c}); }
 }
-const count = (t, n=1) => { S.daily.n[t] = (S.daily.n[t]||0)+n; };
+const count = (t, n=1) => { S.daily.n[t] = (S.daily.n[t]||0)+n; S.tot[t] = (S.tot[t]||0)+n; };
 const flv = id => S.fl[id] || {l:1,e:0};
 const unlocked = id => { const p = PLANTS[id]; return p.kind === 'legendary' ? !!S.legend[id] : p.kind === 'mythic' ? !!S.myth[id] : S.lv >= p.lv; };
 const openFlowers = () => FLOWERS.filter(unlocked);

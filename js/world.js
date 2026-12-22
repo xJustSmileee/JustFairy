@@ -92,7 +92,7 @@ function signOf(o) {
   if (o.k === 'haus') return S.aurora.visit ? 'i_krone' : goalsOpen() ? 'i_geschenk' : null; if (o.k === 'lager') return used() >= cap() ? 'i_lager' : null; if (o.k === 'kutsche') return coachHere() && S.coach.slots.some(s => !s.ok && have(s.k) >= s.n) ? 'i_haken' : null;
 }
 function drawSign(o, t) {
-  const s = signOf(o); if (!s) return; const b = itemBox(o), i = art(s), bl = art('ui_blase'); if (!i) return; const y = b.y-Math.min(b.h, 330)-2+Math.sin(t/300+o.id)*5, w = 76;
+  if (home) return; const s = signOf(o); if (!s) return; const b = itemBox(o), i = art(s), bl = art('ui_blase'); if (!i) return; const y = b.y-Math.min(b.h, 330)-2+Math.sin(t/300+o.id)*5, w = 76;
   const f = Math.max(1, .72/cam.z); cx.save(); cx.translate(b.x, y+14); cx.scale(f, f); if (bl) sprite(bl, 0, 0, w); const s2 = 40, k = Math.min(s2/i.naturalWidth, s2/i.naturalHeight); cx.drawImage(i, 2-i.naturalWidth*k/2, -35-i.naturalHeight*k/2, i.naturalWidth*k, i.naturalHeight*k); cx.restore();
 }
 /* Figuren im Garten */

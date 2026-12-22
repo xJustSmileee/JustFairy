@@ -7,6 +7,7 @@ function checkDevice() {
 }
 /* ---------- Tippen im Garten ---------- */
 function tapWorld(h) {
+  if (home) return visitTap(h);
   if (tutOn()) { const s = TUT[S.tut], t = s.at && s.at(); if (s.area && s.swipe && h.o && bloomed(h.o)) { harvest(h.o); return; } if (!t || h.o !== t && !(h.p && t.k === 'stand')) return; if (isBed(t)) { squash(t); if (brush) plant(t, brush); else openTray(t); } else openItem(t); return; }
   if (ghost) return; if (mode === 'land') return pickLand(h);
   if (mode === 'build') { if (h.o) grab(h.o); return; }
@@ -57,8 +58,8 @@ async function boot() {
   loadState(); cv = $('#world'); cx = cv.getContext('2d'); checkDevice(); addEventListener('resize', checkDevice); addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hash === '#sw')) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!isPhone()) return; resize(); await loadArt(ART, p => { $('#title .load i').style.width = p*100+'%'; }); makePlates(); loaded = true; $('#title').classList.add('ready');
-  initTouch({tap:(h, x, y) => { if (mode === 'land') tapLand(x, y); else tapWorld(h); save(); }, swipe:swipeBed, swipeable:o => bloomed(o) || !!brush && !o.bed, hold:o => { mode = 'build'; closeTray(); grab(o); }, ghost:() => {}});
-  $('#start').onclick = () => { started = true; checkDevice(); snd('level'); const c = beds()[1]||S.items[0]; const [x, y] = center(c); cam.x = x; cam.y = y-60; cam.z = .72; clampCam(); ruleTick(); refresh(); if (S.lv >= 3 && !S.wings.met) S.wings.met = true; tutTick(); try { const r = document.documentElement.requestFullscreen?.({navigationUI:'hide'}); r?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {} };
-  setInterval(() => { if (!started) return; ruleTick(); if (S.lv >= 3) S.wings.met = true; refresh(); }, 500); setInterval(() => started && save(), 5000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden && started) save(); }); requestAnimationFrame(frame);
+  initTouch({tap:(h, x, y) => { if (mode === 'land') tapLand(x, y); else tapWorld(h); save(); }, swipe:swipeBed, swipeable:o => !home && (bloomed(o) || !!brush && !o.bed), hold:o => { if (home) return; mode = 'build'; closeTray(); grab(o); }, ghost:() => {}});
+  $('#start').onclick = () => { started = true; checkDevice(); snd('level'); const c = beds()[1]||S.items[0]; const [x, y] = center(c); cam.x = x; cam.y = y-60; cam.z = .72; clampCam(); ruleTick(); refresh(); setTimeout(sync, 1500); if (S.lv >= 3 && !S.wings.met) S.wings.met = true; tutTick(); try { const r = document.documentElement.requestFullscreen?.({navigationUI:'hide'}); r?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {} };
+  setInterval(() => { if (!started || home) return; ruleTick(); if (S.lv >= 3) S.wings.met = true; refresh(); }, 500); setInterval(() => started && save(), 5000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden && started) save(); }); requestAnimationFrame(frame);
 }
-boot();
+

@@ -59,7 +59,7 @@ function refresh() {
   if (!S) return; $('#lvl b').textContent = S.lv; const nd = need(); $('#lvl i').style.width = nd === Infinity ? '100%' : Math.min(100, S.xp/nd*100)+'%'; $('#lvl em').textContent = nd === Infinity ? 'Höchste Stufe' : num(S.xp)+' / '+num(nd);
   $('#coins b').textContent = num(S.coins); $('#dust b').textContent = num(S.dust);
   const g = goalNow(), h = g ? pic(g.i)+`<span>${g.t}<small>${g.s}</small></span>` : ''; if (h !== goalHtml) { $('#goal').innerHTML = goalHtml = h; } $('#goal').hidden = !g; $('#goal').classList.toggle('done', !!(g && g.done));
-  $('#nav [data-act=daily]').classList.toggle('dot', dailyReady() > 0); $('#nav [data-act=album]').classList.toggle('dot', !!collectOpen() || Object.keys(S.fl).some(canUp)); $('#nav [data-act=bag]').classList.toggle('dot', used() >= cap());
+  $('#nav [data-act=daily]').classList.toggle('dot', dailyReady() > 0); $('#nav [data-act=album]').classList.toggle('dot', !!collectOpen() || Object.keys(S.fl).some(canUp)); $('#nav [data-act=social]').classList.toggle('dot', !!net?.asks); $('#nav [data-act=bag]').classList.toggle('dot', used() >= cap());
   $('#nav').style.visibility = S.tut < TUT_DONE ? 'hidden' : ''; $('#hud').classList.toggle('quiet', !$('#tray').hidden || !$('#place').hidden); if (win) renderWin();
 }
 
@@ -79,7 +79,7 @@ function closeWin() { win = null; $('#modal').hidden = true; refresh(); }
 let lastHtml = '';
 function renderWin() {
   const v = VIEW[win.v], tabs = v.tabs ? v.tabs() : []; if (tabs.length && !win.tab) win.tab = tabs[0][0]; const h = v.html(win.arg, win.tab), t = v.title(win.arg), th = tabs.map(([k, n, i, d]) => `<button class="tab ${k === win.tab ? 'on' : ''} ${d ? 'dot' : ''}" data-act="tab" data-arg="${k}">${pic(i)}${n}</button>`).join('');
-  const key = t+th+h; if (key === lastHtml) return; lastHtml = key; const s = $('#wbody').scrollTop, l = $('#wtabs').scrollLeft; $('#wtitle span').textContent = t; $('#wtabs').innerHTML = th; $('#wbody').innerHTML = h; $('#wbody').scrollTop = s; $('#wtabs').scrollLeft = l;
+  const key = t+th+h; if (key === lastHtml || document.activeElement?.matches?.('#wbody input')) return; lastHtml = key; const s = $('#wbody').scrollTop, l = $('#wtabs').scrollLeft; $('#wtitle span').textContent = t; $('#wtabs').innerHTML = th; $('#wbody').innerHTML = h; $('#wbody').scrollTop = s; $('#wtabs').scrollLeft = l;
 }
 const costs = o => `<span class="cost">${Object.entries(o).map(([k, n]) => `<span class="${have(k) < n ? 'miss' : ''}">${pic(artOf(k))}${have(k)}/${n}</span>`).join('')}</span>`;
 const bar = (a, b, t) => `<span class="bar"><i style="width:${Math.min(100, a/b*100)}%"></i><em>${t || num(Math.min(a, b))+' / '+num(b)}</em></span>`;
