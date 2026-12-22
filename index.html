@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="app-version" content="1.0.0">
+<meta name="theme-color" content="#5b2a86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="JustFairy – das gemütliche Feen-Farmspiel fürs Handy.">
+<title>JustFairy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="gate" class="cover" hidden>
+  <img src="assets/icon-192.png" alt="">
+  <h1>JustFairy</h1>
+  <p>Dieses Spiel gibt es nur auf dem Handy.<br>Öffne die Seite dort und halte es quer.</p>
+</div>
+<div id="rotate" class="cover" hidden>
+  <div class="phone"></div>
+  <h1>Bitte dreh dein Handy</h1>
+  <p>JustFairy spielst du im Querformat.</p>
+</div>
+<div id="title" hidden>
+  <button id="play" class="btn big">Spielen</button>
+</div>
+<div id="game" hidden>
+  <div id="view"><div id="world"></div></div>
+  <div id="hud">
+    <div class="lvl"><b id="lvl">1</b><div class="bar"><i id="xpbar"></i><span id="xptxt"></span></div></div>
+    <div class="cur"><img src="assets/i_coin.webp" alt="Münzen"><b id="coins">0</b></div>
+    <div class="cur"><img src="assets/i_crystal.webp" alt="Kristalle"><b id="crystals">0</b></div>
+    <button id="menu" class="round" aria-label="Einstellungen">☰</button>
+  </div>
+  <button id="quest"><img src="assets/o_fairy.webp" alt=""><span id="questtxt"></span></button>
+  <div id="tray" hidden></div>
+  <div id="modal" hidden><div id="sheet"><div id="mhead"><h2 id="mtitle"></h2><button id="mclose" class="round" aria-label="Schließen">✕</button></div><div id="mbody"></div></div></div>
+  <div id="toasts" aria-live="polite"></div>
+</div>
+<div id="drag" hidden></div>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
